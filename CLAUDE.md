@@ -5,7 +5,7 @@ Oracle Cloud 上の n8n ワークフロー管理リポジトリ。全ワーク�
 ## インフラ
 
 - **サーバー**: Oracle Cloud Always Free（AMD Micro, 1 OCPU, 1GB RAM + 2GB Swap）
-- **n8n**: v2.6.3（Docker, メモリ上限 512MB）
+- **n8n**: v2 系（Docker, メモリ上限 640MB。版は `server-config/docker-compose.yml` の image tag が正）
 - **ドメイン**: https://yushin-n8n.duckdns.org（Let's Encrypt SSL）
 - **リバースプロキシ**: Nginx（Webhook 認証付き）
 

@@ -1,7 +1,7 @@
 {
   "name": "n8n-server",
   "version": "1.0.0",
-  "description": "Oracle Cloud Free Tier 上で動作する n8n (v2.6.3) のワークフロー管理リポジトリ。",
+  "description": "Oracle Cloud Free Tier 上で動作する n8n (v2) のワークフロー管理リポジトリ。",
   "main": "index.js",
   "directories": {
     "doc": "docs",
