@@ -9,7 +9,7 @@ services:
     # 無管理アップグレードが走り、recreate 時の migration バーストで container
     # memory.peak が 89.4% まで跳ねる（実害は出ていないが 90%+ で swap 突入リスク）。
     # 現行稼働版に pin し、アップグレードは意図的な tag bump PR でのみ行う。
-    image: n8nio/n8n:2.49.5
+    image: n8nio/n8n:3.4.4
     restart: unless-stopped
     ports:
       - "127.0.0.1:5678:5678"
@@ -66,6 +66,10 @@ services:
       # 120s に延長して遅い起動でも JS runner が確実に接続できるようにする。
       # n8n v2.20.0+ で有効な env (それ以前は無視され fail-safe)。A1-flex 移行後は既定に戻す検討。
       N8N_RUNNERS_GRANT_TOKEN_TTL: "120"
+      # Code ノード 1 回の実行の上限 (秒)。n8n 3.x で既定が 300 から 60 に縮んだ
+      # (@n8n/config の runners.config.ts の taskTimeout)。swap が詰まっているときは
+      # 60 秒を超える Code ノードがありうるので、2.x と同じ 300 に固定する。
+      N8N_RUNNERS_TASK_TIMEOUT: "300"
       # n8n は既定で約 40 の backend module を全部読み込み、何もしていない状態で heap を
       # 240MB 使う。このサーバーの WF が使わない機能 (AI エージェント・MCP・企業向けの認証と
       # 管理・チャット・データテーブル・community nodes・統計画面・OpenTelemetry) は止める。

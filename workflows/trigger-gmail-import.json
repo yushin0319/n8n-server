@@ -16,12 +16,13 @@
           "readStatus": "unread"
         },
         "simple": true,
+        "maxResults": 50,
         "options": {}
       },
       "id": "a1",
       "name": "GmailTrigger",
       "type": "n8n-nodes-base.gmailTrigger",
-      "typeVersion": 1.2,
+      "typeVersion": 1.4,
       "position": [
         0,
         0
