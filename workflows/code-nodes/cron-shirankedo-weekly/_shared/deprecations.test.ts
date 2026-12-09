@@ -229,6 +229,37 @@ describe("xAI", () => {
     ]);
   });
 
+  it("docs.grok.com のリンクも拾う（docs.x.ai/llms.txt は docs.grok.com へ転送される）", () => {
+    const txt = [
+      "- [Migration Guides](https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md)",
+      "- [Migration Guides — Model Retirement (May 15, 2026)](https://docs.grok.com/developers/migration/may-15-retirement.md)",
+      "- [Migration Guides — Migrating to Responses API](https://docs.grok.com/developers/model-capabilities/text/comparison.md)",
+    ].join("\n");
+    expect(parseXaiIndex(txt)).toEqual([
+      "https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md",
+      "https://docs.grok.com/developers/migration/may-15-retirement.md",
+    ]);
+  });
+
+  it("見出しの retirement が小文字でも読む", () => {
+    const md = [
+      "#### Migration guides",
+      "",
+      "# Grok model retirement on May 15, 2026",
+      "",
+      "**Effective May 15, 2026 at 12:00 PM PT**, the following models will be retired from the xAI API:",
+      "",
+      "* `grok-4-fast-reasoning`",
+      "* `grok-code-fast-1`",
+      "",
+    ].join("\n");
+    const r = parseXaiGuide(md);
+    const ids = byId(r.entries);
+    expect(r.markerFound).toBe(true);
+    expect(ids["grok-4-fast-reasoning"]).toBe("2026-05-15T20:00:00.000Z");
+    expect(ids["grok-code-fast-1"]).toBe("2026-05-15T20:00:00.000Z");
+  });
+
   it("移行ガイドの箇条書きを引退モデルとし、12:00 PM PT を PST で UTC に換算する", () => {
     const r = parseXaiGuide(xaiGuide);
     const ids = byId(r.entries);

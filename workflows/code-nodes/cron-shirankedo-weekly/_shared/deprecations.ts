@@ -30,7 +30,7 @@ export interface DeprecationSource {
   url: string;
 }
 
-export const XAI_INDEX_URL = "https://docs.x.ai/llms.txt";
+export const XAI_INDEX_URL = "https://docs.grok.com/llms.txt";
 
 export const DEPRECATION_SOURCES: DeprecationSource[] = [
   {
@@ -445,18 +445,18 @@ export function parseGoogleModels(md: string): ParseResult {
 /** xAI の移行ガイドを取りに行く上限（llms.txt が想定外に長くなっても取得を増やしすぎない） */
 export const XAI_GUIDE_LIMIT = 20;
 
-/** xAI の llms.txt から移行ガイド（.md）の URL を拾う */
+/** xAI の llms.txt から移行ガイド（.md）の URL を拾う。文書のドメインは docs.x.ai と docs.grok.com の両方を受け付ける */
 export function parseXaiIndex(txt: string): string[] {
   const urls = [
     ...txt.matchAll(
-      /\[Migration Guides[^\]]*\]\((https:\/\/docs\.x\.ai\/developers\/migration\/[^)\s]+\.md)\)/g,
+      /\[Migration Guides[^\]]*\]\((https:\/\/docs\.(?:x\.ai|grok\.com)\/developers\/migration\/[^)\s]+\.md)\)/g,
     ),
   ].map((m) => m[1]);
   return [...new Set(urls)];
 }
 
 /**
- * xAI の移行ガイド。見出し "# ... Retirement on May 15, 2026" の節にある
+ * xAI の移行ガイド。見出し "# ... Retirement on May 15, 2026"（retirement の大文字小文字は問わない）の節にある
  * "* `slug`" の箇条書きを引退モデルとする。
  * "at 12:00 PM PT" があれば PST（UTC-8）で換算する（PDT より 1 時間遅く、早めに消すことはない）。
  * 見出しに Retirement はあるが日付が読めない節は unreadable にする（見出しの書式変更で黙って漏らさない）
@@ -466,7 +466,7 @@ export function parseXaiGuide(md: string): ParseResult {
   let markerFound = false;
   const sections = md.split(/\n(?=# )/);
   for (const sec of sections) {
-    const h = /^#\s.*\bRetirement\b(.*)$/m.exec(sec);
+    const h = /^#\s.*\bretirement\b(.*)$/im.exec(sec);
     if (!h) continue;
     markerFound = true;
     const ds = /\bon ([A-Za-z]+ \d{1,2}, \d{4})/.exec(h[1])?.[1] ?? "";
