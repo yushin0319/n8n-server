@@ -28,7 +28,7 @@
     "@biomejs/biome": "^2.6.9",
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.3",
+    "lint-staged": "^17.7.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
