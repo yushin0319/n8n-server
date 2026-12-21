@@ -5,6 +5,8 @@ import deepseekHtml from "../__fixtures__/deprecations/deepseek.html.txt?raw";
 import googleModelsMd from "../__fixtures__/deprecations/google-models.md.txt?raw";
 // 2026-11-10 取得。aistudio.google.com に移り、表が Markdoc の {% table %} になった版（4 つの表の抜粋）
 import googleModels202611Md from "../__fixtures__/deprecations/google-models-2026-11.excerpt.md.txt?raw";
+// 2026-12-21 取得。表が HTML の <table> になった版（Music generation models と Previous models の 2 つの表の抜粋）
+import googleModels202612Md from "../__fixtures__/deprecations/google-models-2026-12.excerpt.md.txt?raw";
 import kimiMd from "../__fixtures__/deprecations/kimi.md.txt?raw";
 // 2026-11-10 取得。停止日の告知文が消え、表に「Deprecated」とだけ書かれた版
 import kimi202611Md from "../__fixtures__/deprecations/kimi-2026-11.md.txt?raw";
@@ -216,6 +218,45 @@ describe("parseGoogleModels（2026-11 の Markdoc の表）", () => {
   });
 });
 
+describe("parseGoogleModels（2026-12 の HTML の表）", () => {
+  const r = parseGoogleModels(googleModels202612Md);
+  const ids = r.entries.map((e) => e.id).sort();
+
+  it("<table> の Endpoint 列を読み、(Shut down) の行だけを停止済みとする", () => {
+    expect(r.markerFound).toBe(true);
+    // 今使える lyria-4 / lyria-3.5 / lyria-3-pro-preview / lyria-3-clip-preview は含まない
+    expect(ids).toEqual([
+      "gemini-2.0-flash",
+      "gemini-2.0-flash-lite",
+      "gemini-2.5-computer-use-preview-10-2025",
+      "gemini-3-pro-preview",
+      "gemini-3.1-flash-lite-preview",
+      "gemini-robotics-er-1.6-preview",
+      "lyria-realtime-exp",
+    ]);
+    expect(r.entries.every((e) => e.stopped && e.retireAt === null)).toBe(true);
+  });
+
+  it("本文の行のセルが <th> でも、セルの中で折り返した (Shut down) でも読む", () => {
+    const md = [
+      "<table>",
+      "<thead><tr><th>Model</th><th>Endpoint</th></tr></thead>",
+      "<tbody>",
+      "<tr><th>\n\n[Old Model](/docs/models/old)\n(Shut down)\n\n</th><th>\n\n`old-a`\n\n</th></tr>",
+      "<tr><td>[New Model](/docs/models/new)</td><td>`new-a`</td></tr>",
+      "</tbody>",
+      "</table>",
+    ].join("\n");
+    expect(parseGoogleModels(md).entries.map((e) => e.id)).toEqual(["old-a"]);
+  });
+
+  it("Endpoint 列の無い <table> だけなら markerFound=false", () => {
+    const md =
+      "<table><tr><th>Model</th><th>Description</th></tr><tr><td>a</td><td>b</td></tr></table>";
+    expect(parseGoogleModels(md).markerFound).toBe(false);
+  });
+});
+
 describe("xAI", () => {
   it("llms.txt から移行ガイドの .md URL を拾う", () => {
     const txt = [
@@ -234,6 +275,18 @@ describe("xAI", () => {
       "- [Migration Guides](https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md)",
       "- [Migration Guides — Model Retirement (May 15, 2026)](https://docs.grok.com/developers/migration/may-15-retirement.md)",
       "- [Migration Guides — Migrating to Responses API](https://docs.grok.com/developers/model-capabilities/text/comparison.md)",
+    ].join("\n");
+    expect(parseXaiIndex(txt)).toEqual([
+      "https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md",
+      "https://docs.grok.com/developers/migration/may-15-retirement.md",
+    ]);
+  });
+
+  it("リンクの名前を問わず、/developers/migration/ の .md を拾う", () => {
+    const txt = [
+      "- [Get started — Release notes — Image quality retirement (Nov 2)](https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md)",
+      "- [Get started — Release notes — Model retirement (May 15)](https://docs.grok.com/developers/migration/may-15-retirement.md)",
+      "- [Get started — Migrate from VS Code](https://docs.grok.com/build/agents-window/configuration/migrations/vscode.md)",
     ].join("\n");
     expect(parseXaiIndex(txt)).toEqual([
       "https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md",

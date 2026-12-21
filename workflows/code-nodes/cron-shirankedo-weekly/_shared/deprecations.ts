@@ -51,7 +51,7 @@ export const DEPRECATION_SOURCES: DeprecationSource[] = [
   { vendor: "kimi", url: "https://platform.kimi.ai/docs/models.md" },
   {
     vendor: "xiaomi",
-    url: "https://platform.xiaomimimo.com/docs/en-US/updates/deprecate",
+    url: "https://mimo.mi.com/docs/en-US/updates/deprecate",
   },
   { vendor: "deepseek", url: "https://api-docs.deepseek.com/updates" },
 ];
@@ -300,6 +300,20 @@ function markdocTables(md: string): Table[] {
   return tables;
 }
 
+/** HTML の表（<table> 〜 </table>）。セルは <th> と <td> のどちらでもよく、中身はタグを外した 1 行のテキストにする */
+function htmlTables(html: string): Table[] {
+  const tables: Table[] = [];
+  for (const table of html.match(/<table[\s\S]*?<\/table>/gi) ?? []) {
+    const rows = (table.match(/<tr[\s\S]*?<\/tr>/gi) ?? []).map((r) =>
+      [...r.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) =>
+        htmlToText(c[1]).trim(),
+      ),
+    );
+    if (rows.length > 0) tables.push(rows);
+  }
+  return tables;
+}
+
 const MODEL_ID = /^[a-z0-9][a-z0-9.\-_]*$/i;
 
 /**
@@ -421,13 +435,17 @@ export function parseMarkdownTables(md: string, vendor: Vendor): ParseResult {
 }
 
 /**
- * Google の models ページ。"Endpoint" 列のある表（Markdown の "|" の表か Markdoc の {% table %}）で、
+ * Google の models ページ。"Endpoint" 列のある表（Markdown の "|" の表、Markdoc の {% table %}、HTML の <table>）で、
  * モデル名のセルに "(Shut down)" が付いた行を停止済みとする（停止日は書かれていない）
  */
 export function parseGoogleModels(md: string): ParseResult {
   const entries: DeprecationEntry[] = [];
   let markerFound = false;
-  for (const [header, ...rows] of [...pipeTables(md), ...markdocTables(md)]) {
+  for (const [header, ...rows] of [
+    ...pipeTables(md),
+    ...markdocTables(md),
+    ...htmlTables(md),
+  ]) {
     const endpointCol = header.findIndex((h) => h.toLowerCase() === "endpoint");
     if (endpointCol < 0) continue;
     markerFound = true;
@@ -445,11 +463,14 @@ export function parseGoogleModels(md: string): ParseResult {
 /** xAI の移行ガイドを取りに行く上限（llms.txt が想定外に長くなっても取得を増やしすぎない） */
 export const XAI_GUIDE_LIMIT = 20;
 
-/** xAI の llms.txt から移行ガイド（.md）の URL を拾う。文書のドメインは docs.x.ai と docs.grok.com の両方を受け付ける */
+/**
+ * xAI の llms.txt から移行ガイド（/developers/migration/ の .md）の URL を拾う。
+ * リンクの名前は見ず、URL の場所で決める。文書のドメインは docs.x.ai と docs.grok.com の両方を受け付ける
+ */
 export function parseXaiIndex(txt: string): string[] {
   const urls = [
     ...txt.matchAll(
-      /\[Migration Guides[^\]]*\]\((https:\/\/docs\.(?:x\.ai|grok\.com)\/developers\/migration\/[^)\s]+\.md)\)/g,
+      /\]\((https:\/\/docs\.(?:x\.ai|grok\.com)\/developers\/migration\/[^)\s]+\.md)\)/g,
     ),
   ].map((m) => m[1]);
   return [...new Set(urls)];
@@ -572,13 +593,7 @@ function parseXiaomiTime(text: string): string | null {
 export function parseXiaomi(html: string): ParseResult {
   const entries: DeprecationEntry[] = [];
   let markerFound = false;
-  for (const table of html.match(/<table[\s\S]*?<\/table>/gi) ?? []) {
-    const rows = (table.match(/<tr[\s\S]*?<\/tr>/gi) ?? []).map((r) =>
-      [...r.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) =>
-        htmlToText(c[1]).trim(),
-      ),
-    );
-    if (rows.length === 0) continue;
+  for (const rows of htmlTables(html)) {
     const heads = rows[0].map((h) => h.toLowerCase());
     const modelCol = heads.findIndex(
       (h) => h.includes("model") && !h.includes("replacement"),
