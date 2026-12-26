@@ -92,9 +92,7 @@ interface IExecutionData {
 
 /** Code Node が返すべき型 */
 type CodeNodeReturn =
-  | INodeExecutionData
-  | INodeExecutionData[]
-  | INodeExecutionData[][];
+  INodeExecutionData | INodeExecutionData[] | INodeExecutionData[][];
 
 // --- グローバル変数宣言 ---
 
