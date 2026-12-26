@@ -14,13 +14,7 @@
 
 /** 廃止一覧を持つベンダー（Alibaba は告知が JS 描画・画像のため対象外） */
 export type Vendor =
-  | "openai"
-  | "anthropic"
-  | "google"
-  | "xai"
-  | "kimi"
-  | "xiaomi"
-  | "deepseek";
+  "openai" | "anthropic" | "google" | "xai" | "kimi" | "xiaomi" | "deepseek";
 
 /** 1 回目の取得対象。xAI は llms.txt から移行ガイドの URL を拾い、2 回目で取得する */
 export type SourceKey = Vendor | "xai-index";
